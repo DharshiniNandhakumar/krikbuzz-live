@@ -1,7 +1,7 @@
 // The free AI plan cannot be called for every ball. So the AI writes a set of lines
 // every few hours, with blanks for the names, and we fill the blanks from the ball data.
 // This is instant, never blocks the feed, and the AI cannot invent a number.
-import { askLLM } from './llm.js';
+import { askLLM, parseJson } from './llm.js';
 
 const fallback = {
   dot: ['{batter} cannot get {bowler} away. Dot ball.'],
@@ -37,17 +37,19 @@ async function refresh() {
     `For each key (${Object.keys(fallback).join(', ')}) give 4 different one-line comments. ` +
       'Use {batter} and {bowler} for names. No digits, no scores, no real player or team names. ' +
       'Format: {"dot":["..."],"one":["..."]}',
-    3000
+    3000,
+    { json: true }
   );
+  if (!text) return console.log('commentary: using backup lines');
   try {
-    const made = JSON.parse(text.replace(/^```(json)?|```$/g, ''));
+    const made = parseJson(text);
     lines = Object.fromEntries(Object.entries(fallback).map(([kind, backup]) => {
       const good = (made[kind] ?? []).filter(usable);
       return [kind, good.length ? good : backup];
     }));
     console.log('commentary: new AI lines loaded');
-  } catch {
-    console.log('commentary: using backup lines');
+  } catch (err) {
+    console.log('commentary: using backup lines, bad reply:', err.message, text.slice(0, 200));
   }
 }
 
