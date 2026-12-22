@@ -41,7 +41,12 @@ button:disabled{opacity:.5}
 <p class="sr" role="status" id="announce"></p>
 <main>
 
-<section><h2>Ball by ball</h2><ul id="feed" tabindex="0" aria-label="Ball by ball"><li class="note">Loading balls…</li></ul></section>
+<section id="admin" hidden>
+  <h2>Admin</h2>
+  <div class="row"><button id="bowl">Bowl one ball</button></div>
+  <p class="note" id="admsg" role="status"></p>
+</section>
+  <section><h2>Ball by ball</h2><ul id="feed" tabindex="0" aria-label="Ball by ball"><li class="note">Loading balls…</li></ul></section>
 
 <section>
   <h2 id="ptitle">Predict the next over</h2>
@@ -118,6 +123,7 @@ function setToken(t) {
   token = t;
   try { t ? localStorage.setItem('token', t) : localStorage.removeItem('token'); } catch {}
   $('auth').hidden = !!t;
+    $('admin').hidden = !t || localStorage.getItem('role') !== 'admin';
   $('send').hidden = !t;
   $('cmsg').textContent = t ? '' : 'Log in below to chat.';
 }
@@ -227,9 +233,16 @@ async function auth(kind) {
   await busy($(kind), async () => {
     const r = await api('/auth/' + kind, { email: $('email').value, password: $('pass').value, name: $('uname').value });
     $('amsg').textContent = r.error || '';
-    if (r.token) setToken(r.token);
+       if (r.token) {
+      localStorage.setItem('role', r.user?.role || 'fan');
+      setToken(r.token);
+    }
   });
 }
+$('bowl').onclick = () => busy($('bowl'), async () => {
+  const r = await api(`/matches/${matchId}/simulate`, {});
+  $('admsg').textContent = r.error || 'Ball bowled.';
+});
 // Enter key works like the button.
 for (const [input, button] of [['q', 'ask'], ['text', 'post'], ['pass', 'login']])
   $(input).onkeydown = (e) => { if (e.key === 'Enter') $(button).click(); };
