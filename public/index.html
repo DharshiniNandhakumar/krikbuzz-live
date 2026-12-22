@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krikbuzz Live</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#10231b;--mute:#5d6f66;--pitch:#0f5c41;--ball:#b3261e;--line:#d8e1dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;max-width:480px;margin-inline:auto}
+header{position:sticky;top:0;background:var(--pitch);color:#fff;padding:12px 16px}
+header h1{font-size:14px;margin:0;font-weight:500}
+#score{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+#over{display:flex;gap:6px;flex-wrap:wrap;min-height:30px;margin-top:6px}
+#over b{min-width:30px;height:30px;border-radius:15px;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:13px;padding:0 6px}
+#over b.w{background:var(--ball);color:#fff}
+section{background:var(--card);border-bottom:8px solid var(--bg);padding:14px 16px}
+h2{font-size:16px;margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto}
+li{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+input{width:100%;min-width:0}
+button{background:var(--pitch);color:#fff;border:0}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{white-space:nowrap}
+.row.three button{flex:1}
+.note{color:var(--mute);margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">Krikbuzz Live</h1>
+  <div id="score">–</div>
+  <div id="sub">Connecting…</div>
+  <div id="over" aria-label="This over"></div>
+</header>
+
+<section><h2>Ball by ball</h2><ul id="feed"></ul></section>
+
+<section>
+  <h2 id="ptitle">Predict the next over</h2>
+  <div class="row three" id="buckets"><button>0-5</button><button>6-10</button><button>11+</button></div>
+  <p class="note" id="pmsg">How many runs will it go for?</p>
+</section>
+
+<section><h2>Leaderboard</h2><ul id="board"><li>No points yet. Predict an over.</li></ul></section>
+
+<section>
+  <h2>Ask the match</h2>
+  <div class="row"><input id="q" placeholder="Who is the top scorer?" maxlength="200"><button id="ask">Ask</button></div>
+  <p class="note" id="answer"></p>
+</section>
+
+<section>
+  <h2>Fan chat</h2>
+  <ul id="chat"></ul>
+  <div class="row" id="send"><input id="text" placeholder="Say something" maxlength="300"><button id="post">Send</button></div>
+  <p class="note" id="cmsg"></p>
+</section>
+
+<section id="auth">
+  <h2>Log in to predict and chat</h2>
+  <input id="uname" placeholder="Name (only for sign up)">
+  <div class="row"><input id="email" type="email" placeholder="Email"></div>
+  <div class="row"><input id="pass" type="password" placeholder="Password (6+ characters)"></div>
+  <div class="row three"><button id="login">Log in</button><button id="signup">Sign up</button></div>
+  <p class="note" id="amsg"></p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = null, matchId = 'demo', lastSeq = 0, next = null, overKey = '';
+try { token = localStorage.getItem('token'); } catch {}
+
+function item(list, text, top) {
+  const li = document.createElement('li');
+  li.textContent = text;            // textContent: user text can never run as code
+  top ? list.prepend(li) : list.append(li);
+  while (list.children.length > 50) (top ? list.lastChild : list.firstChild).remove();
+  if (!top) list.scrollTop = list.scrollHeight;
+}
+
+async function api(path, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  try {
+    const res = await fetch('/api' + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
+    const data = await res.json();
+    if (res.status === 401 && token) setToken(null);
+    return data;
+  } catch { return { error: 'No connection. Try again.' }; }
+}
+
+function setToken(t) {
+  token = t;
+  try { t ? localStorage.setItem('token', t) : localStorage.removeItem('token'); } catch {}
+  $('auth').hidden = !!t;
+  $('send').hidden = !t;
+  $('cmsg').textContent = t ? '' : 'Log in below to chat.';
+}
+
+function showBall(b) {
+  if (b.seq <= lastSeq) return;
+  lastSeq = b.seq;
+  const s = b.score;
+  $('score').textContent = `${s.runs}/${s.wickets}`;
+  $('sub').textContent = `Innings ${b.innings}, ${s.overs} overs, run rate ${s.runRate}` + (s.target ? `, target ${s.target}` : '');
+
+  const key = `${b.game}-${b.innings}-${b.over}`;
+  if (key !== overKey) { overKey = key; $('over').textContent = ''; }
+  const dot = document.createElement('b');
+  dot.textContent = b.wicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? 'Nb' + (b.runs || '') : b.runs;
+  if (b.wicket) dot.className = 'w';
+  $('over').append(dot);
+
+  item($('feed'), `${b.over - 1}.${b.ball}  ${b.commentary || b.bowler + ' to ' + b.batter}`, true);
+
+  const done = s.wickets >= 10 || s.overs === '20.0' || (s.target && s.runs >= s.target);
+  const n = done || b.over >= 20 ? { innings: b.innings === 1 ? 2 : 1, over: 1 } : { innings: b.innings, over: b.over + 1 };
+  if (!next || n.over !== next.over || n.innings !== next.innings) {
+    next = n;
+    $('ptitle').textContent = `Predict over ${n.over}, innings ${n.innings}`;
+    $('pmsg').textContent = 'How many runs will it go for?';
+  }
+}
+
+function showBoard(rows) {
+  if (!rows?.length) return;
+  $('board').textContent = '';
+  rows.slice(0, 10).forEach((r) => item($('board'), `${r.rank}. ${r.name}: ${r.points} points`));
+}
+
+const seen = new Set();
+function showChat(m) {
+  if (seen.has(m.id)) return;
+  seen.add(m.id);
+  item($('chat'), `${m.name}: ${m.text}`);
+}
+
+function connect() {
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=${matchId}&since=${lastSeq}`);
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'ball') showBall(m);
+    if (m.type === 'chat') showChat(m.message);
+    if (m.type === 'leaderboard') showBoard(m.leaderboard);
+  };
+  ws.onclose = () => { $('sub').textContent = 'Reconnecting…'; setTimeout(connect, 2000); };
+}
+
+async function start() {
+  const match = (await api('/matches')).matches?.find((m) => m.id === matchId);
+  if (!match) return setTimeout(start, 3000);
+  $('name').textContent = match.name;
+  lastSeq = Math.max(0, match.lastSeq - 30);
+  connect();
+  showBoard((await api(`/matches/${matchId}/leaderboard`)).leaderboard);
+  (await api(`/matches/${matchId}/chat`)).messages?.forEach(showChat);
+}
+
+$('buckets').onclick = async (e) => {
+  const bucket = e.target.closest('button')?.textContent;
+  if (!bucket || !next) return;
+  if (!token) return ($('pmsg').textContent = 'Log in below to predict.');
+  const r = await api(`/matches/${matchId}/predictions`, { ...next, bucket });
+  $('pmsg').textContent = r.error || `Saved: ${r.prediction.bucket} runs in over ${r.prediction.over}.`;
+};
+
+$('ask').onclick = async () => {
+  const question = $('q').value.trim();
+  if (!question) return;
+  $('answer').textContent = 'Checking…';
+  const r = await api(`/matches/${matchId}/ask`, { question });
+  $('answer').textContent = r.answer || r.error;
+};
+
+$('post').onclick = async () => {
+  const text = $('text').value.trim();
+  if (!text) return;
+  const r = await api(`/matches/${matchId}/chat`, { text });
+  $('cmsg').textContent = r.error || '';
+  if (!r.error) { $('text').value = ''; showChat(r.message); }
+};
+
+async function auth(kind) {
+  const r = await api('/auth/' + kind, { email: $('email').value, password: $('pass').value, name: $('uname').value });
+  $('amsg').textContent = r.error || '';
+  if (r.token) setToken(r.token);
+}
+$('login').onclick = () => auth('login');
+$('signup').onclick = () => auth('signup');
+
+setToken(token);
+start();
+</script>
+</body>
+</html>
