@@ -10,7 +10,7 @@ import { startCommentary } from './commentary.js';
 const app = express();
 app.set('trust proxy', 1); // Render sits in front, so req.ip is the real visitor
 app.use(express.json({ limit: '10kb' }));
-
+app.use(express.static('public'));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRouter);
 app.use('/api/matches', matchRouter);
