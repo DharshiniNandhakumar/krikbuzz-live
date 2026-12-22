@@ -5,8 +5,10 @@ import { authRouter } from './auth.js';
 import { matchRouter } from './matches.js';
 import { attachHub } from './hub.js';
 import { startSimulator } from './simulator.js';
+import { startCommentary } from './commentary.js';
 
 const app = express();
+app.set('trust proxy', 1); // Render sits in front, so req.ip is the real visitor
 app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
@@ -25,5 +27,6 @@ const server = createServer(app);
 attachHub(server);
 server.listen(port, () => {
   console.log(`listening on ${port}`);
+  startCommentary();
   startSimulator();
 });

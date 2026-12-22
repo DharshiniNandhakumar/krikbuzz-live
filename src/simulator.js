@@ -2,6 +2,7 @@ import { pool } from './db.js';
 import { applyBall, newInnings, randomOutcome } from './scoring.js';
 import { lastBall, toMessage } from './balls.js';
 import { broadcast } from './hub.js';
+import { commentaryFor } from './commentary.js';
 import { scoreOver } from './predictions.js';
 
 const BALL_EVERY_MS = 2500; // the rule is at least one ball every 3 seconds
@@ -22,10 +23,10 @@ async function bowl(matchId) {
   const { ball: b, state: s } = applyBall(await loadState(matchId), randomOutcome());
   const { rows } = await pool.query(
     `INSERT INTO balls (match_id, game, innings, over_no, ball_no, batter, bowler, runs, extras, extra_type, wicket,
-       score_runs, score_wickets, score_balls, target, striker, non_striker)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+       score_runs, score_wickets, score_balls, target, striker, non_striker, commentary)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
     [matchId, b.game, b.innings, b.over, b.ball, b.batter, b.bowler, b.runs, b.extras, b.extraType, b.wicket,
-      s.runs, s.wickets, s.legalBalls, s.target, s.striker, s.nonStriker]
+      s.runs, s.wickets, s.legalBalls, s.target, s.striker, s.nonStriker, commentaryFor(b)]
   );
   const message = toMessage(rows[0]);
   broadcast(message);

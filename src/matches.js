@@ -4,6 +4,8 @@ import { requireAuth } from './auth.js';
 import { ballsSince, lastBall, matchExists, parseSince, toMessage } from './balls.js';
 import { bowlNext } from './simulator.js';
 import { leaderboard, predict } from './predictions.js';
+import { getChat, postChat } from './chat.js';
+import { postAsk } from './ask.js';
 
 export const matchRouter = Router();
 
@@ -38,3 +40,7 @@ matchRouter.post('/:id/predictions', requireAuth(), predict);
 matchRouter.get('/:id/leaderboard', async (req, res) => {
   res.json({ leaderboard: await leaderboard(req.params.id) });
 });
+
+matchRouter.get('/:id/chat', getChat);
+matchRouter.post('/:id/chat', requireAuth(), postChat);
+matchRouter.post('/:id/ask', postAsk);

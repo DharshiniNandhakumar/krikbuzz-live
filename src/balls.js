@@ -16,6 +16,7 @@ export const toMessage = (r) => ({
   extras: r.extras,
   extraType: r.extra_type,
   wicket: r.wicket,
+  commentary: r.commentary,
   score: {
     runs: r.score_runs,
     wickets: r.score_wickets,
