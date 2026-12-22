@@ -50,3 +50,8 @@ ALTER TABLE balls ADD COLUMN IF NOT EXISTS target INT;
 ALTER TABLE balls ADD COLUMN IF NOT EXISTS striker INT NOT NULL DEFAULT 0;
 ALTER TABLE balls ADD COLUMN IF NOT EXISTS non_striker INT NOT NULL DEFAULT 1;
 ALTER TABLE balls ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- One prediction per fan per over, in each replay of the demo match.
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS game INT NOT NULL DEFAULT 1;
+ALTER TABLE predictions DROP CONSTRAINT IF EXISTS predictions_user_id_match_id_innings_over_no_key;
+CREATE UNIQUE INDEX IF NOT EXISTS predictions_once ON predictions (user_id, match_id, game, innings, over_no);

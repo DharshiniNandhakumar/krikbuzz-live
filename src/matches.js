@@ -3,6 +3,7 @@ import { pool } from './db.js';
 import { requireAuth } from './auth.js';
 import { ballsSince, lastBall, matchExists, parseSince, toMessage } from './balls.js';
 import { bowlNext } from './simulator.js';
+import { leaderboard, predict } from './predictions.js';
 
 export const matchRouter = Router();
 
@@ -30,4 +31,10 @@ matchRouter.get('/:id/balls', async (req, res) => {
 
 matchRouter.post('/:id/simulate', requireAuth('admin'), async (req, res) => {
   res.status(201).json({ ball: await bowlNext(req.params.id) });
+});
+
+matchRouter.post('/:id/predictions', requireAuth(), predict);
+
+matchRouter.get('/:id/leaderboard', async (req, res) => {
+  res.json({ leaderboard: await leaderboard(req.params.id) });
 });

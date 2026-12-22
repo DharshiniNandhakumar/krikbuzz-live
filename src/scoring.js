@@ -61,3 +61,27 @@ export function applyBall(state, outcome) {
   }
   return { ball, state: next };
 }
+
+// ---- Predictions ----
+export const BUCKETS = ['0-5', '6-10', '11+'];
+export const bucketFor = (runs) => (runs <= 5 ? '0-5' : runs <= 10 ? '6-10' : '11+');
+
+// 10 for the right bucket, 3 for the one beside it, otherwise 0.
+export function pointsFor(predicted, runs) {
+  const distance = Math.abs(BUCKETS.indexOf(predicted) - BUCKETS.indexOf(bucketFor(runs)));
+  return distance === 0 ? 10 : distance === 1 ? 3 : 0;
+}
+
+// Can fans still predict this over? last = the latest ball's place in the match.
+// Returns the game number to save it under, or null if it is locked.
+export function openGame(last, innings, over) {
+  let { game, innings: current, over: started, finished } = last;
+  if (finished) {
+    // The innings is over, so the next one has not started yet.
+    if (current === 1) current = 2;
+    else { game += 1; current = 1; }
+    started = 0;
+  }
+  const open = innings > current || (innings === current && over > started);
+  return open ? game : null;
+}

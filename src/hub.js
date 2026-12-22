@@ -34,7 +34,7 @@ async function onConnection(ws, req) {
     }
   }
   // 3. Send the buffered ones (skipping duplicates), then go live.
-  for (const ball of client.buffer) if (ball.seq > lastSent) ws.send(JSON.stringify(ball));
+  for (const ball of client.buffer) if (!ball.seq || ball.seq > lastSent) ws.send(JSON.stringify(ball));
   client.buffer = null;
 }
 

@@ -2,6 +2,7 @@ import { pool } from './db.js';
 import { applyBall, newInnings, randomOutcome } from './scoring.js';
 import { lastBall, toMessage } from './balls.js';
 import { broadcast } from './hub.js';
+import { scoreOver } from './predictions.js';
 
 const BALL_EVERY_MS = 2500; // the rule is at least one ball every 3 seconds
 let queue = Promise.resolve();
@@ -28,15 +29,19 @@ async function bowl(matchId) {
   );
   const message = toMessage(rows[0]);
   broadcast(message);
+  // A scoring problem must not stop the live feed.
+  await scoreOver(rows[0]).catch((err) => console.error('scoring:', err.message));
   return message;
 }
 
 // One ball at a time, so seq order always matches the order balls are sent.
-export function bowlNext(matchId) {
-  const result = queue.then(() => bowl(matchId));
+export function exclusive(task) {
+  const result = queue.then(task);
   queue = result.catch(() => {});
   return result;
 }
+
+export const bowlNext = (matchId) => exclusive(() => bowl(matchId));
 
 export function startSimulator() {
   const tick = async () => {

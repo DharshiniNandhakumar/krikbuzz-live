@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyBall, newInnings, overs, runRate } from '../src/scoring.js';
+import { applyBall, newInnings, overs, runRate, pointsFor, openGame } from '../src/scoring.js';
 
 const dot = { runs: 0, extras: 0, extraType: null, wicket: false };
 const wide = { runs: 0, extras: 1, extraType: 'wide', wicket: false };
@@ -31,4 +31,17 @@ test('second innings starts after ten wickets, then a new game', () => {
   assert.equal(second.state.target, 1);
   const third = applyBall(applyBall(s, { ...dot, runs: 1 }).state, dot);
   assert.equal(third.ball.game, 2);
+});
+
+test('10 for the right bucket, 3 for the one beside it', () => {
+  assert.equal(pointsFor('6-10', 8), 10);
+  assert.equal(pointsFor('0-5', 8), 3);
+  assert.equal(pointsFor('0-5', 14), 0);
+});
+
+test('an over locks once it starts', () => {
+  const last = { game: 1, innings: 1, over: 3, finished: false };
+  assert.equal(openGame(last, 1, 3), null);
+  assert.equal(openGame(last, 1, 4), 1);
+  assert.equal(openGame({ ...last, innings: 2, finished: true }, 1, 1), 2);
 });
