@@ -26,6 +26,9 @@ button{background:var(--pitch);color:#fff;border:0}
 .row.three button{flex:1}
 .note{color:var(--mute);margin:8px 0 0}
 [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid #e8a317;outline-offset:2px}
+button:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -35,45 +38,64 @@ button{background:var(--pitch);color:#fff;border:0}
   <div id="sub">Connecting…</div>
   <div id="over" aria-label="This over"></div>
 </header>
+<p class="sr" role="status" id="announce"></p>
+<main>
 
-<section><h2>Ball by ball</h2><ul id="feed"></ul></section>
+<section><h2>Ball by ball</h2><ul id="feed" tabindex="0" aria-label="Ball by ball"><li class="note">Loading balls…</li></ul></section>
 
 <section>
   <h2 id="ptitle">Predict the next over</h2>
   <div class="row three" id="buckets"><button>0-5</button><button>6-10</button><button>11+</button></div>
-  <p class="note" id="pmsg">How many runs will it go for?</p>
+  <p class="note" id="pmsg" role="status">How many runs will it go for?</p>
 </section>
 
-<section><h2>Leaderboard</h2><ul id="board"><li>No points yet. Predict an over.</li></ul></section>
+<section><h2>Leaderboard</h2><ul id="board"><li class="note">Loading leaderboard…</li></ul></section>
 
 <section>
   <h2>Ask the match</h2>
-  <div class="row"><input id="q" placeholder="Who is the top scorer?" maxlength="200"><button id="ask">Ask</button></div>
-  <p class="note" id="answer"></p>
+  <div class="row"><label class="sr" for="q">Question about the match</label><input id="q" placeholder="Who is the top scorer?" maxlength="200"><button id="ask">Ask</button></div>
+  <p class="note" id="answer" role="status"></p>
 </section>
 
 <section>
   <h2>Fan chat</h2>
-  <ul id="chat"></ul>
-  <div class="row" id="send"><input id="text" placeholder="Say something" maxlength="300"><button id="post">Send</button></div>
-  <p class="note" id="cmsg"></p>
+  <ul id="chat" tabindex="0" aria-label="Chat messages" aria-live="polite"><li class="note">Loading messages…</li></ul>
+  <div class="row" id="send"><label class="sr" for="text">Chat message</label><input id="text" placeholder="Say something" maxlength="300"><button id="post">Send</button></div>
+  <p class="note" id="cmsg" role="status"></p>
 </section>
 
 <section id="auth">
   <h2>Log in to predict and chat</h2>
-  <input id="uname" placeholder="Name (only for sign up)">
-  <div class="row"><input id="email" type="email" placeholder="Email"></div>
-  <div class="row"><input id="pass" type="password" placeholder="Password (6+ characters)"></div>
+  <label class="sr" for="uname">Name, for sign up</label><input id="uname" placeholder="Name (only for sign up)">
+  <div class="row"><label class="sr" for="email">Email</label><input id="email" type="email" placeholder="Email"></div>
+  <div class="row"><label class="sr" for="pass">Password</label><input id="pass" type="password" placeholder="Password (6+ characters)"></div>
   <div class="row three"><button id="login">Log in</button><button id="signup">Sign up</button></div>
-  <p class="note" id="amsg"></p>
+  <p class="note" id="amsg" role="status"></p>
 </section>
+
+</main>
 
 <script>
 const $ = (id) => document.getElementById(id);
 let token = null, matchId = 'demo', lastSeq = 0, next = null, overKey = '';
 try { token = localStorage.getItem('token'); } catch {}
 
+function note(list, text) {
+  list.innerHTML = '';
+  const li = document.createElement('li');
+  li.className = 'note';
+  li.textContent = text;
+  list.append(li);
+}
+
+// Disable the button while a request is running, so it cannot be sent twice.
+async function busy(button, task) {
+  button.disabled = true;
+  try { await task(); } finally { button.disabled = false; }
+}
+
 function item(list, text, top) {
+  list.querySelector('.note')?.remove();
   const li = document.createElement('li');
   li.textContent = text;            // textContent: user text can never run as code
   top ? list.prepend(li) : list.append(li);
@@ -113,6 +135,10 @@ function showBall(b) {
   dot.textContent = b.wicket ? 'W' : b.extraType === 'wide' ? 'Wd' : b.extraType === 'noball' ? 'Nb' + (b.runs || '') : b.runs;
   if (b.wicket) dot.className = 'w';
   $('over').append(dot);
+  // Screen readers hear wickets and finished overs, not every ball.
+  const overEnd = !b.extraType && b.ball === 6;
+  if (b.wicket || overEnd)
+    $('announce').textContent = `${b.wicket ? 'Wicket. ' : 'End of over. '}${s.runs} for ${s.wickets} after ${s.overs} overs.`;
 
   item($('feed'), `${b.over - 1}.${b.ball}  ${b.commentary || b.bowler + ' to ' + b.batter}`, true);
 
@@ -152,43 +178,61 @@ function connect() {
 
 async function start() {
   const match = (await api('/matches')).matches?.find((m) => m.id === matchId);
-  if (!match) return setTimeout(start, 3000);
+  if (!match) {
+    if (navigator.onLine) $('sub').textContent = 'Server is waking up. Retrying…';
+    return setTimeout(start, 3000);
+  }
   $('name').textContent = match.name;
   lastSeq = Math.max(0, match.lastSeq - 30);
   connect();
-  showBoard((await api(`/matches/${matchId}/leaderboard`)).leaderboard);
-  (await api(`/matches/${matchId}/chat`)).messages?.forEach(showChat);
+  const board = await api(`/matches/${matchId}/leaderboard`);
+  if (board.leaderboard?.length) showBoard(board.leaderboard);
+  else note($('board'), board.error ? 'Could not load. Refresh to try again.' : 'No points yet. Predict an over.');
+  const chat = await api(`/matches/${matchId}/chat`);
+  if (!chat.messages?.length) note($('chat'), chat.error ? 'Could not load. Refresh to try again.' : 'No messages yet. Say hello.');
+  chat.messages?.forEach(showChat);
 }
 
 $('buckets').onclick = async (e) => {
   const bucket = e.target.closest('button')?.textContent;
   if (!bucket || !next) return;
   if (!token) return ($('pmsg').textContent = 'Log in below to predict.');
-  const r = await api(`/matches/${matchId}/predictions`, { ...next, bucket });
-  $('pmsg').textContent = r.error || `Saved: ${r.prediction.bucket} runs in over ${r.prediction.over}.`;
+  const button = e.target.closest('button');
+  $('pmsg').textContent = 'Saving…';
+  await busy(button, async () => {
+    const r = await api(`/matches/${matchId}/predictions`, { ...next, bucket });
+    $('pmsg').textContent = r.error || `Saved: ${r.prediction.bucket} runs in over ${r.prediction.over}.`;
+  });
 };
 
-$('ask').onclick = async () => {
+$('ask').onclick = () => busy($('ask'), async () => {
   const question = $('q').value.trim();
-  if (!question) return;
+  if (!question) return ($('answer').textContent = 'Type a question first.');
   $('answer').textContent = 'Checking…';
   const r = await api(`/matches/${matchId}/ask`, { question });
   $('answer').textContent = r.answer || r.error;
-};
+});
 
-$('post').onclick = async () => {
+$('post').onclick = () => busy($('post'), async () => {
   const text = $('text').value.trim();
-  if (!text) return;
+  if (!text) return ($('cmsg').textContent = 'Type a message first.');
+  $('cmsg').textContent = 'Sending…';
   const r = await api(`/matches/${matchId}/chat`, { text });
   $('cmsg').textContent = r.error || '';
   if (!r.error) { $('text').value = ''; showChat(r.message); }
-};
+});
 
 async function auth(kind) {
-  const r = await api('/auth/' + kind, { email: $('email').value, password: $('pass').value, name: $('uname').value });
-  $('amsg').textContent = r.error || '';
-  if (r.token) setToken(r.token);
+  $('amsg').textContent = 'Please wait…';
+  await busy($(kind), async () => {
+    const r = await api('/auth/' + kind, { email: $('email').value, password: $('pass').value, name: $('uname').value });
+    $('amsg').textContent = r.error || '';
+    if (r.token) setToken(r.token);
+  });
 }
+// Enter key works like the button.
+for (const [input, button] of [['q', 'ask'], ['text', 'post'], ['pass', 'login']])
+  $(input).onkeydown = (e) => { if (e.key === 'Enter') $(button).click(); };
 $('login').onclick = () => auth('login');
 $('signup').onclick = () => auth('signup');
 
