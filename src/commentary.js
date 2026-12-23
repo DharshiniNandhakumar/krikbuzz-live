@@ -20,14 +20,14 @@ export const kindOf = (b) =>
 
 // Words that would be wrong for each kind of ball.
 const wrong = {
-  dot: /boundary|rope|single|four|six|wicket|\bwide|no.?ball/i,
-  one: /boundary|rope|four|six|wicket|\btwo\b|\bwide|no.?ball/i,
-  two: /boundary|rope|single|four|six|wicket/i,
+  dot: /\bout\b|boundary|rope|single|four|six|wicket|\bwide|no.?ball/i,
+  one: /\bout\b|boundary|rope|four|six|wicket|\btwo\b|\bwide|no.?ball/i,
+  two: /\bout\b|boundary|rope|single|four|six|wicket/i,
   four: /single|six|wicket|\bout\b|\btwo\b/i,
-  six: /single|\bfour\b|wicket|\btwo\b/i,
+  six: /\bout\b|single|\bfour\b|wicket|\btwo\b/i,
   wicket: /single|boundary|four|six/i,
-  wide: /single|boundary|four|six|wicket/i,
-  noball: /single|boundary|four|six|wicket/i,
+  wide: /\bout\b|single|boundary|four|six|wicket/i,
+  noball: /\bout\b|single|boundary|four|six|wicket/i,
 };
 
 // Only accept lines that use our blanks, contain no numbers and match the kind of ball.
