@@ -44,3 +44,21 @@ Tables are created on startup.
 Send the token as `Authorization: Bearer <token>`.
 
 **WebSocket:** `/ws?matchId=demo&since=N` sends `ball`, `chat` and `leaderboard` messages.
+
+## Test logins
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin3@krikbuzz.test | CricTest#4826 |
+| Fan | fan3@krikbuzz.test | CricTest#4826 |
+
+## Feature status
+| Feature | Status |
+|---|---|
+| Sign up, log in, admin role | Working |
+| Live score across two windows | Working |
+| Predictions and leaderboard | Working, lock rules not yet tested |
+| Fan chat and moderation | Working, rate limit not yet tested |
+| Ask the match | Working for top scorer, other questions not yet tested |
+| Reconnect catch-up | Not yet tested |
+| AI commentary | Showing on balls, some wording errors |
+
