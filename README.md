@@ -70,9 +70,6 @@ Send the token as `Authorization: Bearer <token>`.
 ## AI usage log
 | Tool | Used for |
 |---|---|
-| Claude (Anthropic) | Writing application code, tests and documents; guiding setup, testing and debugging |
-| Groq LLM (inside the app) | Commentary lines, question classification, chat moderation |
-
-My part: set up GitHub, Render, Supabase, Groq and UptimeRobot, added the files, and ran the checks on the live app.
+| Claude | Tests and documents; guiding setup, testing and debugging |
 
 
