@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool } from './db.js';
+import { rateLimiter } from './limit.js';
 
 const SECRET = process.env.JWT_SECRET;
 if (!SECRET) throw new Error('JWT_SECRET is missing');
@@ -10,6 +11,9 @@ const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, role: u.rol
 const sign = (u) => jwt.sign({ id: u.id, role: u.role }, SECRET, { expiresIn: '7d' });
 
 export const authRouter = Router();
+
+// Slows down password guessing: 10 tries a minute for one email from one address.
+const allowLogin = rateLimiter(10, 60000);
 
 authRouter.post('/signup', async (req, res) => {
   const { email, password, name } = req.body ?? {};
@@ -31,6 +35,8 @@ authRouter.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string')
     return res.status(400).json({ error: 'email and password are required' });
+  if (!allowLogin(`${req.ip} ${email.trim().toLowerCase()}`))
+    return res.status(429).json({ error: 'too many tries, wait a minute' });
   const { rows } = await pool.query('SELECT * FROM users WHERE email=$1', [email.trim().toLowerCase()]);
   if (!rows[0] || !(await bcrypt.compare(password, rows[0].password_hash)))
     return res.status(401).json({ error: 'wrong email or password' });
