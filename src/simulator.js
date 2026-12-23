@@ -55,9 +55,9 @@ export function startSimulator() {
     setTimeout(tick, Math.max(0, BALL_EVERY_MS - (Date.now() - started)));
   };
   tick();
-  // Free database space is small: remove balls older than 3 days, once an hour.
+    // Free database space is small: remove balls older than 6 hours, once an hour.
   setInterval(() => {
-    pool.query("DELETE FROM balls WHERE created_at < now() - interval '3 days'")
+    pool.query("DELETE FROM balls WHERE created_at < now() - interval '6 hours'")
       .catch((err) => console.error('cleanup:', err.message));
   }, 3600000);
 }
