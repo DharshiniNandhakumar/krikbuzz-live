@@ -70,6 +70,6 @@ Send the token as `Authorization: Bearer <token>`.
 ## AI usage log
 | Tool | Used for |
 |---|---|
-| Claude | Tests and documents; guiding setup, testing and debugging |
+| Claude | Testing the documents; guiding setup, testing and debugging |
 
 
