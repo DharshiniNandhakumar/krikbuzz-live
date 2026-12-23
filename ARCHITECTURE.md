@@ -52,3 +52,4 @@ The single server would break first, because it holds every WebSocket. The next 
 - One server instance: the queue, rooms and rate limits live in memory.
 - If the AI is unavailable, moderation only catches listed words.
 - Balls older than 3 days are deleted to save database space.
+
