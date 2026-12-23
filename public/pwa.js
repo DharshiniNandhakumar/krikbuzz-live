@@ -17,7 +17,7 @@ if (!navigator.onLine) {
 }
 
 new MutationObserver(() => {
-  if (!navigator.onLine || el('score').textContent === '–') return;
+   if (!navigator.onLine || !el('sub').textContent.startsWith('Innings')) return;
   try {
     const card = Object.fromEntries(ids.map((id) => [id, el(id).innerHTML]));
     localStorage.setItem('scorecard', JSON.stringify(card));
