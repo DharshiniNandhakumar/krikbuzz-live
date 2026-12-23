@@ -173,6 +173,8 @@ function showChat(m) {
 function connect() {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=${matchId}&since=${lastSeq}`);
+  // Load chat messages that were sent while the connection was down.
+  ws.onopen = async () => (await api(`/matches/${matchId}/chat`)).messages?.forEach(showChat);
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'ball') showBall(m);
