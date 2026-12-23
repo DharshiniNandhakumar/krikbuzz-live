@@ -5,6 +5,8 @@ const el = (id) => document.getElementById(id);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
 if (!navigator.onLine) {
+  // Only the scorecard is saved, so say why the other lists are empty.
+  for (const id of ['board', 'chat']) el(id).innerHTML = '<li class="note">Offline. Connect to the internet to see this.</li>';
   try {
     const saved = JSON.parse(localStorage.getItem('scorecard'));
     if (saved) {
