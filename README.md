@@ -62,3 +62,7 @@ Send the token as `Authorization: Bearer <token>`.
 | Reconnect catch-up | Not yet tested |
 | AI commentary | Showing on balls, some wording errors |
 
+## AI usage log
+| Tool | Used for |
+|---|---|
+| Claude | Testing steps, debugging the admin role, reviewing auth and route code, README draft |
