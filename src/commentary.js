@@ -18,10 +18,22 @@ let lines = fallback;
 export const kindOf = (b) =>
   b.wicket ? 'wicket' : b.extraType ? b.extraType : ({ 0: 'dot', 1: 'one', 2: 'two', 4: 'four', 6: 'six' })[b.runs] ?? 'one';
 
-// Only accept lines that use our blanks and contain no numbers.
-export const usable = (line) =>
+// Words that would be wrong for each kind of ball.
+const wrong = {
+  dot: /boundary|rope|single|four|six|wicket|\bwide|no.?ball/i,
+  one: /boundary|rope|four|six|wicket|\btwo\b|\bwide|no.?ball/i,
+  two: /boundary|rope|single|four|six|wicket/i,
+  four: /single|six|wicket|\bout\b|\btwo\b/i,
+  six: /single|\bfour\b|wicket|\btwo\b/i,
+  wicket: /single|boundary|four|six/i,
+  wide: /single|boundary|four|six|wicket/i,
+  noball: /single|boundary|four|six|wicket/i,
+};
+
+// Only accept lines that use our blanks, contain no numbers and match the kind of ball.
+export const usable = (line, kind) =>
   typeof line === 'string' && line.length <= 140 && !/\d/.test(line) &&
-  !/\{(?!batter\}|bowler\})/.test(line) && line.includes('{');
+  !/\{(?!batter\}|bowler\})/.test(line) && line.includes('{') && !wrong[kind]?.test(line);
 
 export function commentaryFor(ball, random = Math.random) {
   const options = lines[kindOf(ball)];
@@ -44,7 +56,7 @@ async function refresh() {
   try {
     const made = parseJson(text);
     lines = Object.fromEntries(Object.entries(fallback).map(([kind, backup]) => {
-      const good = (made[kind] ?? []).filter(usable);
+      const good = (made[kind] ?? []).filter((line) => usable(line, kind));
       return [kind, good.length ? good : backup];
     }));
     console.log('commentary: new AI lines loaded');
