@@ -13,7 +13,7 @@ A real-time cricket match centre. A simulated match bowls a ball every 2.5 secon
 - Mobile-first web page
 
 ## Run locally
-Needs Node.js 20+ and PostgreSQL.
+Needs Node.js 22+ and PostgreSQL. The variables are listed in `.env.example`.
 
 ```bash
 npm install
@@ -22,6 +22,8 @@ export JWT_SECRET=any-long-random-text
 export GROQ_API_KEY=your-key   # optional
 npm start                      # http://localhost:3000
 npm test                       # unit tests, no database needed
+BASE_URL=http://localhost:3000 npm test   # adds contract tests
+node scripts/fans.js http://localhost:3000   # 50-client load test
 ```
 
 Tables are created on startup.
@@ -55,14 +57,18 @@ Send the token as `Authorization: Bearer <token>`.
 | Feature | Status |
 |---|---|
 | Sign up, log in, admin role | Working |
-| Live score across two windows | Working |
-| Predictions and leaderboard | Working, lock rules not yet tested |
-| Fan chat and moderation | Working, rate limit not yet tested |
-| Ask the match | Working for top scorer, other questions not yet tested |
-| Reconnect catch-up | Not yet tested |
-| AI commentary | Showing on balls, some wording errors |
+| Live score and ball-by-ball feed | Working |
+| Reconnect catch-up | Checked on the live app, no gaps |
+| 50 clients on the live app | No missed or repeated balls |
+| Predictions and leaderboard | Working |
+| Fan chat and moderation | Working; rate limit covered by contract tests |
+| Ask the match | Top scorer checked on the live app; score checked by contract tests |
+| AI commentary | Working, some wording is awkward |
+| Offline scorecard (PWA) | Working |
+| Push notifications, voice ask, Redis scaling, innings summary | Not built |
 
 ## AI usage log
 | Tool | Used for |
 |---|---|
 | Claude | Testing steps, debugging the admin role, reviewing auth and route code, README draft |
+
