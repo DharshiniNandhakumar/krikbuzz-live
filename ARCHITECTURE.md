@@ -1,4 +1,5 @@
-<img width="991" height="915" alt="image" src="https://github.com/user-attachments/assets/5ea0359e-f022-4292-a061-136159a9e31d" /># Architecture
+
+# Architecture
 
 One Node.js service (Express + ws) with PostgreSQL, deployed on Render.
 
@@ -23,6 +24,29 @@ flowchart LR
 **AI is optional.** Calls time out after 4 seconds. Commentary falls back to built-in lines. Moderation always blocks a fixed word list.
 
 **Security.** Passwords are hashed with bcrypt, signup cannot set a role, SQL is parameterised, the page renders user text with `textContent`, and chat and questions are rate limited.
+
+## Data model
+| Table | Holds | Notes |
+|---|---|---|
+| users | email, password hash, name, role | email is unique; role is fan or admin |
+| matches | id, name | one demo match |
+| balls | seq, game, innings, over, ball, runs, wicket, commentary, score | seq only increases |
+| predictions | user, match, game, innings, over, bucket, points | one per fan per over |
+| chat_messages | match, user, text, time | |
+
+`game` counts each replay of the looping match.
+
+## Trade-offs
+| Choice | Why | Cost |
+|---|---|---|
+| Score stored on every ball | Reading the score is one row | Repeated data |
+| State kept in one server's memory | Simple and fast | Cannot run two instances without Redis |
+| Commentary lines made in advance | A slow AI never delays a ball | Less variety |
+| AI only classifies questions | It cannot invent numbers | Limited question types |
+| Plain HTML page | No build step | Harder to grow |
+
+## At 100,000 fans
+The single server would break first, because it holds every WebSocket. The next step is several instances sharing balls through Redis, with one running the simulator.
 
 ## Limitations
 - One server instance: the queue, rooms and rate limits live in memory.
