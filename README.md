@@ -70,7 +70,6 @@ Send the token as `Authorization: Bearer <token>`.
 ## AI usage log
 | Tool | Used for |
 |---|---|
-| Claude | Code, tests and documents; setup and debugging help |
-| Groq (inside the app) | Commentary, question classification, chat moderation |
+| Claude | Used only for testing, debugging support and documentation |
 
 
