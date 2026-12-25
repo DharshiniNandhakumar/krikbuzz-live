@@ -50,8 +50,8 @@ Send the token as `Authorization: Bearer <token>`.
 ## Test logins
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin3@krikbuzz.test | CricTest#4826 |
-| Fan | fan5@krikbuzz.test | CricTest#4826 |
+| Admin | admin3@krikbuzz.test | Live#1205 |
+| Fan | fan5@krikbuzz.test | Live#1205 |
 
 ## Feature status
 | Feature | Status |
