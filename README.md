@@ -51,7 +51,7 @@ Send the token as `Authorization: Bearer <token>`.
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin3@krikbuzz.test | CricTest#4826 |
-| Fan | fan4@krikbuzz.test | CricTest#4826 |
+| Fan | fan5@krikbuzz.test | CricTest#4826 |
 
 ## Feature status
 | Feature | Status |
